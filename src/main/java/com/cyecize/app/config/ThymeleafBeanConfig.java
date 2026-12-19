@@ -29,27 +29,38 @@ public class ThymeleafBeanConfig {
 
     @Bean
     public TemplateEngine templateEngine() {
-        final FileTemplateResolver resolver = new FileTemplateResolver();
-        resolver.setCheckExistence(true);
-        // Use assets dir because the index.html file coming from the FE will be located there upon deployment.
-        resolver.setPrefix(PathUtils.appendPath(this.assetsDir, ""));
-        resolver.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        resolver.setTemplateMode(TemplateMode.HTML);
+        final TemplateEngine engine = new TemplateEngine();
 
-        final FileTemplateResolver resolver2 = new FileTemplateResolver();
-        // Use webapps dir in case app is built with FE integrated in it.
+        // Check Javache 1.4 STATIC_RESOURCE_DIRS first (external SPA bundle dir, e.g. /app/www)
+        final String staticDirs = this.serverCfg.getConfigParamString(JavacheConfigValue.STATIC_RESOURCE_DIRS);
+        if (staticDirs != null && !staticDirs.isBlank()) {
+            for (String dir : staticDirs.split(",")) {
+                final String trimmed = dir.trim();
+                if (!trimmed.isEmpty()) {
+                    engine.addTemplateResolver(this.createResolver(PathUtils.appendPath(trimmed, "")));
+                }
+            }
+        }
+
+        // Fallback: assets dir
+        engine.addTemplateResolver(this.createResolver(PathUtils.appendPath(this.assetsDir, "")));
+
+        // Fallback: webapps dir if FE is bundled inside the JAR
         final String webappDir = PathUtils.appendPath(
                 this.workingDir,
                 this.serverCfg.getConfigParamString(JavacheConfigValue.APP_RESOURCES_DIR_NAME)
         );
-        resolver2.setPrefix(PathUtils.appendPath(webappDir, ""));
-        resolver2.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        resolver2.setTemplateMode(TemplateMode.HTML);
-
-        final TemplateEngine engine = new TemplateEngine();
-        engine.addTemplateResolver(resolver);
-        engine.addTemplateResolver(resolver2);
+        engine.addTemplateResolver(this.createResolver(PathUtils.appendPath(webappDir, "")));
 
         return engine;
+    }
+
+    private FileTemplateResolver createResolver(String prefix) {
+        final FileTemplateResolver resolver = new FileTemplateResolver();
+        resolver.setCheckExistence(true);
+        resolver.setPrefix(prefix);
+        resolver.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        resolver.setTemplateMode(TemplateMode.HTML);
+        return resolver;
     }
 }

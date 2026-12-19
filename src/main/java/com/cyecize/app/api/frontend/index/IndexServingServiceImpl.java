@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -49,25 +50,35 @@ public class IndexServingServiceImpl implements IndexServingService {
     @Configuration("google.tagmanager.id")
     private final String googleTagManagerId;
 
-    private Path indexPath1;
-    private Path indexPath2;
+    private final List<Path> candidateIndexPaths = new ArrayList<>();
 
     @PostConstruct
     public void init() {
-        this.indexPath1 = Path.of(PathUtils.appendPath(this.assetsDir, "/index.html"));
+        final String staticDirs = this.serverCfg.getConfigParamString(JavacheConfigValue.STATIC_RESOURCE_DIRS);
+        if (staticDirs != null && !staticDirs.isBlank()) {
+            for (String dir : staticDirs.split(",")) {
+                final String trimmed = dir.trim();
+                if (!trimmed.isEmpty()) {
+                    this.candidateIndexPaths.add(Path.of(trimmed, "index.html"));
+                }
+            }
+        }
+
+        this.candidateIndexPaths.add(Path.of(PathUtils.appendPath(this.assetsDir, "/index.html")));
 
         final String path2 = PathUtils.appendPath(
                 this.workingDir,
                 this.serverCfg.getConfigParamString(JavacheConfigValue.APP_RESOURCES_DIR_NAME)
         );
-        this.indexPath2 = Path.of(path2, "/index.html");
+        this.candidateIndexPaths.add(Path.of(path2, "/index.html"));
     }
 
     @Override
     public boolean serveIndexFile(HttpSoletRequest request,
             HttpSoletResponse response,
             OpenGraphData openGraphData) {
-        if (!Files.exists(this.indexPath1) && !Files.exists(this.indexPath2)) {
+        final boolean hasIndex = this.candidateIndexPaths.stream().anyMatch(Files::exists);
+        if (!hasIndex) {
             return false;
         }
 
@@ -93,7 +104,7 @@ public class IndexServingServiceImpl implements IndexServingService {
                 .process("index.html", context)
                 .getBytes(StandardCharsets.UTF_8);
 
-        response.addHeader("Content-Type", "text/html");
+        response.addHeader("Content-Type", "text/html; charset=UTF-8");
         response.addHeader("Content-Disposition", "inline;");
         response.addHeader("Content-Length", result.length + "");
 

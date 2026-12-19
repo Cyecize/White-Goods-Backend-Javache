@@ -3,6 +3,7 @@ package com.cyecize.app.web;
 import com.cyecize.app.api.frontend.index.IndexServingService;
 import com.cyecize.app.api.frontend.opengraph.OpenGraphService;
 import com.cyecize.app.api.store.cart.ShoppingCartSessionException;
+import com.cyecize.app.constants.Endpoints;
 import com.cyecize.app.constants.General;
 import com.cyecize.app.error.ApiException;
 import com.cyecize.app.error.ErrorResponse;
@@ -34,20 +35,31 @@ public class GlobalErrorController {
 
 
     /**
-     * Logic for forwarding requests to the frontend. If index.html exists in the assets' dir, then
-     * the FE is deployed. In that case, then render the HTML content of that file regardless of the
-     * URL, FE will handle it. Otherwise, print an error.
+     * Logic for forwarding SPA routes to the frontend. API paths (/api/*) and missing static
+     * assets return real 404 responses instead of index.html.
      */
     @ExceptionListener(HttpNotFoundException.class)
     public Object handleNotFoundException(HttpSoletRequest req,
             HttpSoletResponse res,
             HttpNotFoundException ex) throws IOException {
-        if (this.indexServingService.serveIndexFile(req, res, this.openGraphService.getTags(req))) {
+        final String url = req.getRequestURL();
+        final boolean isApiPath = url != null
+                && (url.equals(Endpoints.API_PREFIX) || url.startsWith(Endpoints.API_PREFIX + "/"));
+        final boolean isReadMethod = "GET".equalsIgnoreCase(req.getMethod())
+                || "HEAD".equalsIgnoreCase(req.getMethod());
+
+        if (isApiPath) {
+            res.setStatusCode(HttpStatus.NOT_FOUND);
+            res.addHeader("Content-Type", General.APPLICATION_JSON);
+            return this.createErrorResponse(req, HttpStatus.NOT_FOUND, "Endpoint not found");
+        }
+
+        if (isReadMethod && !req.isResource()
+                && this.indexServingService.serveIndexFile(req, res, this.openGraphService.getTags(req))) {
             return null;
         }
 
         res.setStatusCode(HttpStatus.NOT_FOUND);
-        ex.printStackTrace();
         return "Page not found!";
     }
 

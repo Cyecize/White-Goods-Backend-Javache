@@ -16,6 +16,7 @@ public class PercentPerProductDiscountValidator implements DiscountTypeValidator
                     CreatePromotionDto.class.getName(),
                     "discount",
                     ValidationMessages.FIELD_CANNOT_BE_NULL,
+                    null,
                     null
             ));
         }

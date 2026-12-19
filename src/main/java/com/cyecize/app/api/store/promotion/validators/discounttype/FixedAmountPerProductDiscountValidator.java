@@ -16,6 +16,7 @@ public class FixedAmountPerProductDiscountValidator implements DiscountTypeValid
                     CreatePromotionDto.class.getName(),
                     "discount",
                     ValidationMessages.FIELD_CANNOT_BE_NULL,
+                    null,
                     null
             ));
         }

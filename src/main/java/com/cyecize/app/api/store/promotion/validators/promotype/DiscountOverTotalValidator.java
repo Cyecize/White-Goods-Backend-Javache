@@ -16,6 +16,7 @@ public class DiscountOverTotalValidator implements PromotionTypeValidator {
                     CreatePromotionDto.class.getName(),
                     "minSubtotal",
                     ValidationMessages.FIELD_CANNOT_BE_NULL,
+                    null,
                     null
             ));
         }

@@ -16,6 +16,7 @@ public class DiscountSpecificProductsAllValidator implements PromotionTypeValida
                     CreatePromotionDto.class.getName(),
                     "productItems",
                     ValidationMessages.FIELD_CANNOT_BE_NULL,
+                    null,
                     null
             ));
         }
