@@ -17,10 +17,10 @@ public class StartUp extends DispatcherSolet {
         final String staticDirs = System.getenv().getOrDefault("STATIC_RESOURCE_DIRS", "");
 
         final Map<String, Object> config = new HashMap<>();
-        config.put(JavacheConfigValue.SPA_ENABLED.name(), true);
-        config.put(JavacheConfigValue.SPA_INDEX_FILE.name(), "/index.html");
-        config.put(JavacheConfigValue.SPA_EXCLUDE_PREFIXES.name(), "/api,/ws");
-        // Keep directory index disabled in Toyote so '/' is rendered through Thymeleaf with SEO/OpenGraph/gtag metadata
+        // Keep SPA_ENABLED and ENABLE_DIRECTORY_INDEX disabled in Toyote so HTML SPA routes
+        // flow through GlobalErrorController -> IndexServingServiceImpl (Thymeleaf SEO/OpenGraph/gtag),
+        // while Toyote serves all static JS/CSS/images/docs from STATIC_RESOURCE_DIRS with gzip & ETag.
+        config.put(JavacheConfigValue.SPA_ENABLED.name(), false);
         config.put(JavacheConfigValue.ENABLE_DIRECTORY_INDEX.name(), false);
         config.put(JavacheConfigValue.ENABLE_GZIP_COMPRESSION.name(), true);
         config.put(JavacheConfigValue.ENABLE_RESOURCE_CACHING.name(), true);
